@@ -1,1 +1,46 @@
+name: Daily CBU FX Ingest
 
+"on":
+  schedule:
+    # Run daily at 06:00 UTC (11:00 Tashkent time)
+    - cron: '0 6 * * *'
+  workflow_dispatch:  # Allow manual trigger from GitHub UI
+
+permissions:
+  contents: write  # Needed to commit the updated SQLite DB
+
+jobs:
+  ingest:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run FX ingest
+        run: python -m src.data_pipeline.run_ingest
+        env:
+          QARORLAB_DATA_DIR: data
+
+      - name: Commit updated database
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/qarorlab.db
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+          else
+            git commit -m "chore: daily CBU FX ingest $(date -u +%Y-%m-%d)"
+            git push
+          fi
