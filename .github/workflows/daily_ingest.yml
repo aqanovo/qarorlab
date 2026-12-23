@@ -32,7 +32,12 @@ jobs:
         run: python -m src.data_pipeline.run_ingest
         env:
           QARORLAB_DATA_DIR: data
-
+      
+      - name: Run macro ingest (SIAT)
+        run: python -m src.data_pipeline.run_macro_ingest
+        env:
+          QARORLAB_DATA_DIR: data
+        continue-on-error: true  # SIAT is flaky; don't fail the whole workflow
       - name: Commit updated database
         run: |
           git config user.name "github-actions[bot]"

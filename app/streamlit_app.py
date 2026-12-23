@@ -77,6 +77,7 @@ tabs = st.tabs([
     f"🏦 {t('nav_deposit')}",
     f"🧾 {t('nav_nasiya')}",
     f"🏪 {t('nav_business')}",
+    f"📊 {t('nav_macro')}",
 ])
 
 
@@ -401,7 +402,43 @@ with tabs[4]:
     )
     st.plotly_chart(fig, use_container_width=True)
 
+# =====================================================================
+# Tab 6 — Macro Monitor
+# =====================================================================
+with tabs[5]:
+    st.subheader(t("macro_header"))
+    st.write(t("macro_subheader"))
 
+    try:
+        macro_df = storage.read_macro()
+    except Exception as exc:
+        st.error(f"Could not read macro data: {exc}")
+        macro_df = pd.DataFrame()
+
+    if macro_df.empty:
+        st.info(t("macro_no_data"))
+    else:
+        # Pivot: rows = period, columns = indicator_key
+        pivot = macro_df.pivot_table(
+            index="period", columns="indicator_key", values="value", aggfunc="last"
+        ).sort_index()
+
+        st.dataframe(pivot, use_container_width=True)
+
+        # Simple line chart of all indicators (scaled by unit)
+        fig = go.Figure()
+        for col in pivot.columns:
+            fig.add_trace(go.Scatter(
+                x=pivot.index, y=pivot[col], mode="lines+markers", name=col,
+            ))
+        fig.update_layout(
+            height=400,
+            xaxis_title=t("macro_period"),
+            yaxis_title=t("macro_value"),
+            margin=dict(l=10, r=10, t=20, b=10),
+        )
+        st.plotly_chart(fig, use_container_width=True)
+        
 # ---------- Footer ----------
 st.markdown("---")
 st.caption(t("footer"))

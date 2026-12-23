@@ -21,6 +21,13 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "nav_deposit": "Deposit Comparator",
         "nav_nasiya": "Nasiya Calculator",
         "nav_business": "Business Stress Tester",
+         
+        "nav_macro": "Macro Monitor",
+        "macro_header": "Uzbekistan Macro Indicators",
+        "macro_subheader": "Inflation, wages, population, and policy rate from official sources.",
+        "macro_no_data": "No macro data yet. Run the macro ingest pipeline first.",
+        "macro_period": "Period",
+        "macro_value": "Value",
 
         "fx_header": "Central Bank of Uzbekistan — Official FX Rates",
         "fx_subheader": "Latest rates for USD, EUR, RUB, CNY, KZT (per 1 unit).",
@@ -114,7 +121,13 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "nav_deposit": "Omonat taqqoslash",
         "nav_nasiya": "Nasiya kalkulyatori",
         "nav_business": "Biznes stress-test",
-
+        "nav_macro": "Makro monitor",
+        "macro_header": "O'zbekiston makro ko'rsatkichlari",
+        "macro_subheader": "Inflyatsiya, ish haqi, aholi va asosiy stavka rasmiy manbalardan.",
+        "macro_no_data": "Hozircha makro ma'lumot yo'q. Avval macro ingest skriptini ishga tushiring.",
+        "macro_period": "Davr",
+        "macro_value": "Qiymat",
+        
         "fx_header": "O'zbekiston Markaziy banki — rasmiy valyuta kurslari",
         "fx_subheader": "USD, EUR, RUB, CNY, KZT uchun so'nggi kurslar (1 birlik uchun).",
         "fx_table_date": "Sana",
@@ -234,7 +247,12 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "mc_prob_20": "Вероятность девальвации > 20%",
         "mc_fan_title": "Fan chart — распределение прогноза",
         "mc_vol_summary": "Историческая волатильность",
-
+        "nav_macro": "Макро-монитор",
+        "macro_header": "Макроэкономические показатели Узбекистана",
+        "macro_subheader": "Инфляция, зарплаты, население и ключевая ставка из официальных источников.",
+        "macro_no_data": "Макро-данных пока нет. Сначала запустите macro ingest.",
+        "macro_period": "Период",
+        "macro_value": "Значение",
         "dep_header": "Сравнение вкладов в сумах и USD",
         "dep_subheader": "Насколько должен девальвироваться сум, чтобы вклад в сумах обогнал долларовый?",
         "dep_principal": "Сумма (сум)",

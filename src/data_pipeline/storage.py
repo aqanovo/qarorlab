@@ -38,7 +38,18 @@ CREATE TABLE IF NOT EXISTS schema_meta (
     value TEXT NOT NULL
 );
 """
-
+CREATE_MACRO_TABLE_SQL = """
+CREATE TABLE IF NOT EXISTS macro_indicators (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    indicator_key TEXT NOT NULL,
+    period TEXT NOT NULL,
+    value REAL NOT NULL,
+    unit TEXT,
+    source_id TEXT,
+    fetched_at TEXT NOT NULL,
+    UNIQUE(indicator_key, period)
+);
+"""
 
 class FXStorage:
     """Idempotent SQLite storage for FX observations."""
@@ -131,3 +142,104 @@ class FXStorage:
         df.to_csv(csv_path, index=False)
         logger.info("Exported %d rows to %s and %s", len(df), parquet_path, csv_path)
         return {"parquet": parquet_path, "csv": csv_path}
+    def upsert_macro(self, observations: list[Any]) -> int:
+        if not observations:
+            return 0
+        with self._connect() as conn:
+            conn.execute(CREATE_MACRO_TABLE_SQL)
+            inserted = 0
+            for obs in observations:
+                try:
+                    cur = conn.execute(
+                        """
+                        INSERT OR IGNORE INTO macro_indicators
+                            (indicator_key, period, value, unit, source_id, fetched_at)
+                        VALUES (?, ?, ?, ?, ?, ?)
+                        """,
+                        (
+                            obs.indicator_key,
+                            obs.period,
+                            obs.value,
+                            obs.unit,
+                            obs.source_id,
+                            obs.fetched_at,
+                        ),
+                    )
+                    if cur.rowcount > 0:
+                        inserted += 1
+                except Exception as exc:
+                    logger.warning("Skipping macro obs %s: %s", obs, exc)
+            conn.commit()
+        logger.info("Upserted %d new macro rows", inserted)
+        return inserted
+
+    def read_macro(self, indicator_key: str | None = None) -> pd.DataFrame:
+        """Read macro indicators as a DataFrame."""
+        query = "SELECT indicator_key, period, value, unit, source_id, fetched_at FROM macro_indicators"
+        params: list[str] = []
+        if indicator_key:
+            query += " WHERE indicator_key = ?"
+            params.append(indicator_key)
+        query += " ORDER BY indicator_key, period"
+        with self._connect() as conn:
+            # Create table if it doesn't exist yet
+            conn.execute(CREATE_MACRO_TABLE_SQL)
+            return pd.read_sql_query(query, conn, params=params)   
+    def export_snapshots(self, exports_dir: Path = EXPORTS_DIR) -> dict[str, Path]:
+        """Export full FX table to Parquet and CSV. Returns paths written."""
+        exports_dir = Path(exports_dir)
+        exports_dir.mkdir(parents=True, exist_ok=True)
+        df = self.read_rates()
+        if df.empty:
+            logger.warning("No data to export")
+            return {}
+        parquet_path = exports_dir / "fx_rates.parquet"
+        csv_path = exports_dir / "fx_rates.csv"
+        df.to_parquet(parquet_path, index=False)
+        df.to_csv(csv_path, index=False)
+        logger.info("Exported %d rows to %s and %s", len(df), parquet_path, csv_path)
+        return {"parquet": parquet_path, "csv": csv_path}
+
+    def upsert_macro(self, observations: list[Any]) -> int:
+        """Insert macro observations idempotently. Returns new rows inserted."""
+        if not observations:
+            return 0
+        with self._connect() as conn:
+            conn.execute(CREATE_MACRO_TABLE_SQL)
+            inserted = 0
+            for obs in observations:
+                try:
+                    cur = conn.execute(
+                        """
+                        INSERT OR IGNORE INTO macro_indicators
+                            (indicator_key, period, value, unit, source_id, fetched_at)
+                        VALUES (?, ?, ?, ?, ?, ?)
+                        """,
+                        (
+                            obs.indicator_key,
+                            obs.period,
+                            obs.value,
+                            obs.unit,
+                            obs.source_id,
+                            obs.fetched_at,
+                        ),
+                    )
+                    if cur.rowcount > 0:
+                        inserted += 1
+                except Exception as exc:
+                    logger.warning("Skipping macro obs %s: %s", obs, exc)
+            conn.commit()
+        logger.info("Upserted %d new macro rows", inserted)
+        return inserted
+
+    def read_macro(self, indicator_key: str | None = None) -> pd.DataFrame:
+        """Read macro indicators as a DataFrame."""
+        query = "SELECT indicator_key, period, value, unit, source_id, fetched_at FROM macro_indicators"
+        params: list[str] = []
+        if indicator_key:
+            query += " WHERE indicator_key = ?"
+            params.append(indicator_key)
+        query += " ORDER BY indicator_key, period"
+        with self._connect() as conn:
+            conn.execute(CREATE_MACRO_TABLE_SQL)
+            return pd.read_sql_query(query, conn, params=params)
