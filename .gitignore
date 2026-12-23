@@ -1,0 +1,21 @@
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Environment
+.env
+
+# Runtime data (committed by CI only)
+data/*.db
+data/*.db-wal
+data/*.db-shm
+exports/*.parquet
+exports/*.csv
+
+# IDE
+.vscode/
+.idea/
